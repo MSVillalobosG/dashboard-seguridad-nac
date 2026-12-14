@@ -30,7 +30,13 @@ from app.settings import settings
 from app.users_api import router as users_router
 
 
-app = FastAPI(title="NAC Dashboard API", version="0.1.0")
+app = FastAPI(
+    title="NAC Dashboard API",
+    version="0.1.0",
+    docs_url="/docs" if settings.docs_enabled else None,
+    redoc_url="/redoc" if settings.docs_enabled else None,
+    openapi_url="/openapi.json" if settings.docs_enabled else None,
+)
 app.include_router(users_router)
 
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]

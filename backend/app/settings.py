@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Permite ambas formas comunes de servir el frontend en desarrollo.
     cors_origins: str = "http://localhost:5179,http://127.0.0.1:5179,http://localhost:5173,http://127.0.0.1:5173"
 
+    # Pon NAC_DOCS_ENABLED=false al exponer el backend a internet: oculta /docs, /redoc y /openapi.json.
+    docs_enabled: bool = True
+
     # Autenticación. Si `secret_key` está vacío se genera y se guarda en secret.key junto a la base de datos.
     secret_key: str = ""
     token_ttl_hours: int = 12
