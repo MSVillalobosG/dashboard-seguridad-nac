@@ -1,0 +1,13 @@
+# Solo el frontend corre en Docker.
+# El backend se ejecuta directamente en Windows (necesita Outlook/pywin32)
+# en http://localhost:8000.
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # URL del backend tal como la ve el navegador
+        VITE_API_BASE: http://localhost:8000
+    ports:
+      - "5179:80"
+    restart: unless-stopped
