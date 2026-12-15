@@ -1,15 +1,15 @@
 /** Tokens visuales y utilidades compartidas por los componentes del Dashboard. */
 
 export const C = {
-  navy: "#0B1B3F",
-  navy2: "#10264F",
-  blue: "#2563EB",
-  blueSoft: "#DBEAFE",
-  bg: "#F3F5F9",
+  navy: "#0A1A3A",
+  navy2: "#0F2A5C",
+  blue: "#2F6BFF",
+  blueSoft: "#DCE8FF",
+  bg: "#EDF1F8",
   card: "#FFFFFF",
-  line: "#E4E8F0",
-  ink: "#0F172A",
-  mute: "#64748B",
+  line: "#D9E0EC",
+  ink: "#0E1A33",
+  mute: "#5B6B85",
   green: "#16A34A",
   greenSoft: "#DCFCE7",
   red: "#DC2626",

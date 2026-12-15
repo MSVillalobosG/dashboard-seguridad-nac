@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, AuthUser, getToken, PageKey, setToken, TokenResp } from "./api";
+import { AuthUser, fetchMe, hasSession, PageKey, rpc, signIn, signOut } from "./api";
 
 export const PAGE_PATH: Record<PageKey, string> = {
   dashboard: "/dashboard",
@@ -23,10 +23,10 @@ type AuthCtx = {
   user: AuthUser | null;
   loading: boolean;
   isAdmin: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  /** Guarda una sesión nueva (p. ej. tras cambiar la contraseña). */
-  setSession: (token: string, user: AuthUser) => void;
+  /** Vuelve a leer el perfil (p. ej. tras cambiar la contraseña). */
+  reload: () => Promise<void>;
   can: (page: PageKey) => boolean;
 };
 
@@ -42,19 +42,18 @@ export function homePath(user: AuthUser | null): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => !!getToken());
+  const [loading, setLoading] = useState<boolean>(() => hasSession());
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       setLoading(false);
       return;
     }
     let alive = true;
-    api
-      .get<AuthUser>("/api/auth/me")
-      .then((r) => alive && setUser(r.data))
+    fetchMe()
+      .then((u) => alive && setUser(u))
       .catch(() => {
-        setToken(null);
+        void signOut();
       })
       .finally(() => alive && setLoading(false));
     return () => {
@@ -62,27 +61,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Sesión vencida o revocada (la API respondió 401).
+  // Sesión vencida o revocada.
   useEffect(() => {
     const onUnauthorized = () => setUser(null);
     window.addEventListener("nac:unauthorized", onUnauthorized);
     return () => window.removeEventListener("nac:unauthorized", onUnauthorized);
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
-    const r = await api.post<TokenResp>("/api/auth/login", { username, password });
-    setToken(r.data.access_token);
-    setUser(r.data.user);
+  const login = useCallback(async (email: string, password: string) => {
+    await signIn(email, password);
+    try {
+      const u = await fetchMe();
+      setUser(u);
+      void rpc("api_touch_login").catch(() => {});
+    } catch (e) {
+      await signOut(); // cuenta inactiva / sin perfil / del conector
+      throw e;
+    }
   }, []);
 
   const logout = useCallback(() => {
-    setToken(null);
+    void signOut();
     setUser(null);
   }, []);
 
-  const setSession = useCallback((token: string, u: AuthUser) => {
-    setToken(token);
-    setUser(u);
+  const reload = useCallback(async () => {
+    setUser(await fetchMe());
   }, []);
 
   const value = useMemo<AuthCtx>(
@@ -92,10 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.role === "admin",
       login,
       logout,
-      setSession,
+      reload,
       can: (page) => !!user && user.permissions.includes(page),
     }),
-    [user, loading, login, logout, setSession],
+    [user, loading, login, logout, reload],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

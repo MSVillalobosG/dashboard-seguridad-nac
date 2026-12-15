@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
-import { api, apiError, TokenResp } from "./api";
+import { apiError, changePassword } from "./api";
 import { useAuth } from "./auth";
 
 /** Cambio de contraseña. Con `forced` no se puede cerrar (primer inicio o restablecida por un admin). */
 export default function ChangePasswordDialog({ open, forced = false, onClose }: { open: boolean; forced?: boolean; onClose: () => void }) {
-  const { setSession, logout } = useAuth();
+  const { user, reload, logout } = useAuth();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -28,8 +28,9 @@ export default function ChangePasswordDialog({ open, forced = false, onClose }: 
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.post<TokenResp>("/api/auth/change-password", { current_password: current, new_password: next });
-      setSession(r.data.access_token, r.data.user);
+      if (!user) throw new Error("Sesión no iniciada.");
+      await changePassword(user.username, current, next);
+      await reload();
       setCurrent("");
       setNext("");
       setConfirm("");

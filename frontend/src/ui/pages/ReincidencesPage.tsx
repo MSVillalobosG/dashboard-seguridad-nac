@@ -19,6 +19,7 @@ import {
   TableRow,
   TableSortLabel,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -26,6 +27,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import DownloadIcon from "@mui/icons-material/Download";
 import { api, formatDateTimeCO } from "../api";
+import { useOnNewData } from "../health";
 
 type Item = {
   hostname: string;
@@ -75,6 +77,71 @@ function formatRelativeTime(date: Date, ref: Date): string {
   return date.toLocaleString();
 }
 
+type Tag = { short: string; full: string; fg: string; bg: string; border: string };
+
+/** "Block Antivirus Non Compliant" -> etiqueta corta de color; el texto completo queda en el tooltip. */
+function parseDictamen(raw?: string | null): Tag[] {
+  return (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((full) => {
+      let m = full.match(/^Block\s+(.+?)\s+Non\s+Compliant$/i);
+      if (m) return { short: `Bloqueo · ${m[1]}`, full, fg: "#B91C1C", bg: "#FEF2F2", border: "#FCA5A5" };
+      m = full.match(/^Not\s+Compliant\s+(.+)$/i);
+      if (m) return { short: m[1], full, fg: "#92400E", bg: "#FFFBEB", border: "#FCD34D" };
+      return { short: full, full, fg: "#1E40AF", bg: "#EFF6FF", border: "#BFDBFE" };
+    });
+}
+
+const TAG_SX = {
+  display: "inline-block",
+  maxWidth: "100%",
+  px: 0.75,
+  borderRadius: "6px",
+  fontSize: 10.5,
+  fontWeight: 600,
+  lineHeight: "18px",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  boxSizing: "border-box",
+} as const;
+
+/** Dictamen compacto: máx. 2 etiquetas visibles + "+N"; todo el detalle al pasar el cursor. */
+function DictamenTags({ raw }: { raw?: string | null }) {
+  const tags = parseDictamen(raw);
+  if (!tags.length) return <Typography variant="body2">-</Typography>;
+  const MAX = 2;
+  const shown = tags.slice(0, MAX);
+  const rest = tags.length - shown.length;
+  const all = (
+    <Box sx={{ py: 0.25 }}>
+      {tags.map((t, i) => (
+        <Box key={i} sx={{ fontSize: 12, lineHeight: 1.5 }}>
+          • {t.full}
+        </Box>
+      ))}
+    </Box>
+  );
+  return (
+    <Tooltip title={all} placement="left" arrow>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25, alignItems: "flex-start" }}>
+        {shown.map((t, i) => (
+          <Box key={i} component="span" sx={{ ...TAG_SX, color: t.fg, bgcolor: t.bg, border: `1px solid ${t.border}` }}>
+            {t.short}
+          </Box>
+        ))}
+        {rest > 0 ? (
+          <Box component="span" sx={{ ...TAG_SX, color: "#475569", bgcolor: "#F1F5F9", border: "1px solid #CBD5E1" }}>
+            +{rest} más
+          </Box>
+        ) : null}
+      </Box>
+    </Tooltip>
+  );
+}
+
 function csvCell(v: unknown): string {
   const s = String(v ?? "");
   return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -85,6 +152,7 @@ export default function ReincidencesPage() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState<Date>(() => new Date());
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [days, setDays] = useState(2);
   const [q, setQ] = useState("");
@@ -114,7 +182,10 @@ export default function ReincidencesPage() {
         setLoading(false);
       });
     return () => ctrl.abort();
-  }, [days]);
+  }, [days, reloadKey]);
+
+  // Solo se vuelve a pedir cuando llegaron datos nuevos.
+  useOnNewData(() => setReloadKey((k) => k + 1));
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60_000);
@@ -270,8 +341,6 @@ export default function ReincidencesPage() {
     letterSpacing: 0.6,
     textTransform: "uppercase" as const,
     color: "text.secondary",
-    bgcolor: "background.paper",
-    borderBottom: "1px solid rgba(15,23,42,0.08)",
     whiteSpace: "nowrap" as const,
   };
   const labelSx = { fontWeight: 700, textTransform: "uppercase" as const, minWidth: 92 };
@@ -508,7 +577,7 @@ export default function ReincidencesPage() {
                     </TableSortLabel>
                   </TableCell>
                   <TableCell sx={headCell}>Dictamen</TableCell>
-                  <TableCell sx={headCell}>Cumplimiento</TableCell>
+                  <TableCell sx={{ ...headCell, textAlign: "center" }}>Cumplimiento</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -533,7 +602,7 @@ export default function ReincidencesPage() {
                         {r.user || "User"}
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }}>
+                    <TableCell sx={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0.2 }}>
                       {r.mac || "-"}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 180 }}>
@@ -554,29 +623,39 @@ export default function ReincidencesPage() {
                         variant={r.alert_count >= 5 ? "filled" : "outlined"}
                       />
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 320 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.25, wordBreak: "break-word" }}>
-                        {r.assigned_labels || "-"}
-                      </Typography>
+                    <TableCell sx={{ width: 230, maxWidth: 230 }}>
+                      <DictamenTags raw={r.assigned_labels} />
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    <TableCell sx={{ whiteSpace: "nowrap", verticalAlign: "middle !important", textAlign: "center !important" }}>
                       {r.has_confirmation ? (
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                          <CheckCircleIcon sx={{ color: "#16a34a", fontSize: 18 }} />
-                          {r.confirmation_time && r.confirmation_relative ? (
-                            <Box>
-                              <Typography variant="caption" sx={{ fontWeight: 600 }}>
-                                {formatDateTimeCO(r.confirmation_time)}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary" display="block">
-                                {r.confirmation_relative}
-                              </Typography>
-                            </Box>
-                          ) : (
-                            <Typography variant="caption" color="text.secondary">
-                              Confirmado
+                        <Box
+                          sx={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 0.25,
+                            px: 1,
+                            py: 0.5,
+                            borderRadius: "8px",
+                            border: "1px solid #86EFAC",
+                            bgcolor: "#ECFDF3",
+                            color: "#15803D",
+                            width: "100%",
+                            boxSizing: "border-box",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                            <CheckCircleIcon sx={{ fontSize: 16 }} />
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: "inherit", fontSize: 12 }}>
+                              Cumple
                             </Typography>
-                          )}
+                          </Box>
+                          {r.confirmation_time ? (
+                            <Typography variant="caption" sx={{ color: "#4B6B57", fontSize: 10.5, lineHeight: 1.2 }}>
+                              {formatDateTimeCO(r.confirmation_time)}
+                            </Typography>
+                          ) : null}
                         </Box>
                       ) : (
                         <Chip label="Pendiente" size="small" variant="outlined" />

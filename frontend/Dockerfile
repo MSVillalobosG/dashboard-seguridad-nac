@@ -6,9 +6,11 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-# URL del backend tal como la ve el NAVEGADOR (se incrusta al compilar)
-ARG VITE_API_BASE=http://localhost:8000
-ENV VITE_API_BASE=$VITE_API_BASE
+# Supabase (valores públicos; se incrustan al compilar)
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_PUBLISHABLE_KEY
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY
 RUN npm run build
 
 # --- Servir ---

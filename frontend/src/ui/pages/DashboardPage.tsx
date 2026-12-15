@@ -6,6 +6,7 @@ import BugReportIcon from "@mui/icons-material/BugReport";
 import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
 import { api, Dashboard, OpsDashboard, formatDateTimeCO } from "../api";
+import { useOnNewData } from "../health";
 import KpiCard from "../dashboard/KpiCard";
 import { ChartPanel, LineAreaChart, TopSignalsChart } from "../dashboard/Charts";
 import FilterBar, { RangeDays, SEVERITY_OPTIONS } from "../dashboard/FilterBar";
@@ -41,7 +42,7 @@ export default function DashboardPage() {
       setData(d.value.data);
       setUpdatedAt(new Date());
     } else {
-      setErr(`No se pudo cargar /api/dashboard: ${(d.reason as Error)?.message ?? "error"}. ¿Está corriendo el backend en el puerto 8000?`);
+      setErr(`No se pudo cargar el dashboard: ${(d.reason as Error)?.message ?? "error"}`);
     }
     if (o.status === "fulfilled") setOps(o.value.data);
     setLoading(false);
@@ -49,9 +50,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     void load();
-    const id = setInterval(() => void load(), 60_000);
-    return () => clearInterval(id);
   }, [load]);
+  // Se refresca solo cuando llegaron datos nuevos; el botón "Actualizar" sigue disponible.
+  useOnNewData(() => void load());
 
   /* ---------------- derivados (todo sale de las respuestas reales) ---------------- */
   const alertsAll = data?.alerts_by_day ?? [];

@@ -14,29 +14,48 @@ import { AuthProvider, homePath, useAuth } from "./auth";
 import type { PageKey } from "./api";
 import { C } from "./dashboard/tokens";
 
+const SYSTEM_FONT = `"Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif`;
+
 const theme = createTheme({
   palette: {
     mode: "light",
-    background: { default: "#F3F5F9", paper: "#FFFFFF" },
-    primary: { main: "#2563EB" },
-    secondary: { main: "#0B1B3F" },
+    background: { default: "#EDF1F8", paper: "#FFFFFF" },
+    primary: { main: "#2F6BFF" },
+    secondary: { main: "#0A1A3A" },
     error: { main: "#DC2626" },
     warning: { main: "#F59E0B" },
     success: { main: "#16A34A" },
-    info: { main: "#2563EB" },
-    text: { primary: "#0F172A", secondary: "#64748B" },
-    divider: "#E4E8F0",
+    info: { main: "#2F6BFF" },
+    text: { primary: "#0E1A33", secondary: "#5B6B85" },
+    divider: "#D9E0EC",
   },
   shape: { borderRadius: 8 },
   typography: {
-    fontFamily: `"Inter", "Segoe UI", "Roboto", "Helvetica", "Arial", sans-serif`,
+    // Misma fuente en todo el sistema: Segoe UI (Windows) con respaldos equivalentes en otros equipos.
+    fontFamily: SYSTEM_FONT,
     fontSize: 13,
+    h1: { fontFamily: SYSTEM_FONT },
+    h2: { fontFamily: SYSTEM_FONT },
+    h3: { fontFamily: SYSTEM_FONT },
+    h4: { fontFamily: SYSTEM_FONT },
+    h5: { fontFamily: SYSTEM_FONT, fontWeight: 600 },
+    h6: { fontFamily: SYSTEM_FONT, fontWeight: 600 },
+    subtitle1: { fontFamily: SYSTEM_FONT },
+    subtitle2: { fontFamily: SYSTEM_FONT },
+    body1: { fontFamily: SYSTEM_FONT },
+    body2: { fontFamily: SYSTEM_FONT },
+    caption: { fontFamily: SYSTEM_FONT },
+    overline: { fontFamily: SYSTEM_FONT },
+    button: { fontFamily: SYSTEM_FONT },
   },
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        "html, body, button, input, select, textarea, table, th, td": {
+          fontFamily: SYSTEM_FONT,
+        },
         body: {
-          backgroundColor: "#F3F5F9",
+          backgroundColor: "#EDF1F8",
         },
       },
     },
@@ -58,6 +77,36 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderColor: "#DEE2E6",
+        },
+      },
+    },
+    // Tablas con cuadrícula: borde en todas las celdas y encabezado con color propio.
+    MuiTableContainer: {
+      styleOverrides: {
+        root: { border: "1px solid #CBD5E1", borderRadius: 10, backgroundColor: "#FFFFFF" },
+      },
+    },
+    MuiTable: {
+      styleOverrides: {
+        root: { borderCollapse: "collapse" },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: { border: "1px solid #D5DCE8" },
+        head: {
+          backgroundColor: "#E8EEF8",
+          color: "#1E3A6E",
+          borderColor: "#C3CFE3",
+          borderBottom: "2px solid #9FB3D6",
+        },
+      },
+    },
+    MuiTableRow: {
+      styleOverrides: {
+        root: {
+          "&:nth-of-type(even) > .MuiTableCell-body": { backgroundColor: "#F8FAFD" },
+          "&.MuiTableRow-hover:hover > .MuiTableCell-body": { backgroundColor: "#EAF2FF" },
         },
       },
     },

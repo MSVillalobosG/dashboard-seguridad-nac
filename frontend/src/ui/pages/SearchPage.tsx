@@ -317,8 +317,7 @@ export default function SearchPage() {
                         letterSpacing: 0.4,
                         textTransform: "uppercase",
                         color: "text.secondary",
-                        bgcolor: "background.paper",
-                        borderBottom: "1px solid rgba(15,23,42,0.08)",
+                        textAlign: c.id === "confirmation" ? "center" : "left",
                       }}
                     >
                       {c.sortable ? (
@@ -349,7 +348,7 @@ export default function SearchPage() {
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{r.hostname || "-"}</TableCell>
                     <TableCell>{r.ip || "-"}</TableCell>
-                    <TableCell sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }}>
+                    <TableCell sx={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0.2 }}>
                       {r.mac || "-"}
                     </TableCell>
                     <TableCell>{r.user || "-"}</TableCell>
@@ -369,21 +368,28 @@ export default function SearchPage() {
                         {r.segment || "-"}
                       </Typography>
                     </TableCell>
-                    <TableCell>
-                      {r.has_confirmation && r.confirmation_relative && r.confirmation_time ? (
-                        <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
+                    <TableCell sx={{ verticalAlign: "middle !important", textAlign: "center !important" }}>
+                      {r.folder === "CONFIRMACION DE CUMPLIMIENTO" ? (
+                        // Este correo ES la confirmación: no se marca como cumple, se identifica como tal.
+                        <Box sx={{ display: "inline-block", px: 1, py: 0.4, borderRadius: "8px", border: "1px solid #99F6E4", bgcolor: "#F0FDFA", color: "#0F766E" }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: "inherit", fontSize: 12 }}>
+                            Confirmación
+                          </Typography>
+                        </Box>
+                      ) : r.has_confirmation && r.confirmation_time ? (
+                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.25, px: 1, py: 0.5, borderRadius: "8px", border: "1px solid #86EFAC", bgcolor: "#ECFDF3", color: "#15803D" }}>
                           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                            <CheckCircleIcon sx={{ color: "#22c55e", fontSize: 18 }} />
-                            <Typography variant="caption">{formatDateTimeCO(r.confirmation_time)}</Typography>
+                            <CheckCircleIcon sx={{ fontSize: 16 }} />
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: "inherit", fontSize: 12 }}>
+                              Cumple
+                            </Typography>
                           </Box>
-                          <Typography variant="caption" color="text.secondary" sx={{ pl: 3 }}>
-                            {r.confirmation_relative}
+                          <Typography variant="caption" sx={{ color: "#4B6B57", fontSize: 10.5, lineHeight: 1.2 }}>
+                            {formatDateTimeCO(r.confirmation_time)}
                           </Typography>
                         </Box>
                       ) : (
-                        <Typography variant="body2" color="text.secondary">
-                          -
-                        </Typography>
+                        <Chip label="Pendiente" size="small" variant="outlined" />
                       )}
                     </TableCell>
                   </TableRow>

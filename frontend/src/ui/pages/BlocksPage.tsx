@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOnNewData } from "../health";
 import {
   Box,
   Button,
@@ -17,7 +18,6 @@ import {
   Typography,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
 import { api, AlertOut, formatDateTimeCO } from "../api";
 
 type Cumple = "all" | "yes" | "no";
@@ -45,12 +45,18 @@ export default function BlocksPage() {
   const [q, setQ] = useState("");
   const [cumple, setCumple] = useState<Cumple>("all");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api
       .get<AlertOut[]>("/api/blocks/today")
       .then((r) => setRows(r.data))
       .catch((e) => setErr(e?.message ?? "Error cargando bloqueos"));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+  // Solo se vuelve a pedir cuando llegaron datos nuevos (bloqueos o confirmaciones).
+  useOnNewData(load);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60_000);
@@ -87,7 +93,7 @@ export default function BlocksPage() {
         r.domain,
         r.received_time,
         r.recurrence != null ? String(r.recurrence) : "",
-        r.has_confirmation ? "cumple" : "no cumple",
+        r.has_confirmation ? "cumple" : "pendiente",
       ]
         .map((x) => (x || "").toLowerCase())
         .join(" ");
@@ -123,7 +129,7 @@ export default function BlocksPage() {
       <Card>
         <CardContent>
           <Typography variant="overline" color="text.secondary">
-            Eventos de bloqueo de hoy (con reincidencias por IP/Hostname) · {cumpleCount} cumplen, {rows.length - cumpleCount} no cumplen
+            Eventos de bloqueo de hoy (con reincidencias por IP/Hostname) · {cumpleCount} cumplen, {rows.length - cumpleCount} pendientes
           </Typography>
           <Divider sx={{ my: 1 }} />
           <Box
@@ -177,7 +183,7 @@ export default function BlocksPage() {
                 [
                   ["all", "Todos"],
                   ["yes", "Cumple"],
-                  ["no", "No cumple"],
+                  ["no", "Pendiente"],
                 ] as [Cumple, string][]
               ).map(([v, label]) => (
                 <Chip
@@ -221,8 +227,7 @@ export default function BlocksPage() {
                         letterSpacing: 0.4,
                         textTransform: "uppercase",
                         color: "text.secondary",
-                        bgcolor: "background.paper",
-                        borderBottom: "1px solid rgba(15,23,42,0.08)",
+                        textAlign: c.label === "Cumplimiento" ? "center" : "left",
                       }}
                     >
                       {c.label}
@@ -258,7 +263,7 @@ export default function BlocksPage() {
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{r.hostname || "-"}</TableCell>
                     <TableCell>{r.ip || "-"}</TableCell>
-                    <TableCell sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }}>
+                    <TableCell sx={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0.2 }}>
                       {r.mac || "-"}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 180 }}>
@@ -298,28 +303,39 @@ export default function BlocksPage() {
                         variant={(r.recurrence ?? 1) >= 5 ? "filled" : "outlined"}
                       />
                     </TableCell>
-                    <TableCell>
+                    {/* Con confirmación posterior: etiqueta verde suave. Sin confirmación: "Pendiente" neutro. */}
+                    <TableCell sx={{ verticalAlign: "middle !important", textAlign: "center !important" }}>
                       {r.has_confirmation ? (
-                        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.5 }}>
-                          <CheckCircleIcon sx={{ color: "#16a34a", fontSize: 18 }} />
-                          <Box>
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: "#16a34a" }} display="block">
+                        <Box
+                          sx={{
+                            display: "inline-flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: 0.25,
+                            px: 1,
+                            py: 0.5,
+                            borderRadius: "8px",
+                            border: "1px solid #86EFAC",
+                            bgcolor: "#ECFDF3",
+                            color: "#15803D",
+                            width: "100%",
+                            boxSizing: "border-box",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                            <CheckCircleIcon sx={{ fontSize: 16 }} />
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: "inherit", fontSize: 12 }}>
                               Cumple
                             </Typography>
-                            {r.confirmation_time ? (
-                              <Typography variant="caption" color="text.secondary" display="block">
-                                {formatDateTimeCO(r.confirmation_time)}
-                              </Typography>
-                            ) : null}
                           </Box>
+                          {r.confirmation_time ? (
+                            <Typography variant="caption" sx={{ color: "#4B6B57", fontSize: 10.5, lineHeight: 1.2 }}>
+                              {formatDateTimeCO(r.confirmation_time)}
+                            </Typography>
+                          ) : null}
                         </Box>
                       ) : (
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                          <CancelIcon sx={{ color: "#dc2626", fontSize: 18 }} />
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: "#dc2626" }}>
-                            No cumple
-                          </Typography>
-                        </Box>
+                        <Chip label="Pendiente" size="small" variant="outlined" />
                       )}
                     </TableCell>
                   </TableRow>

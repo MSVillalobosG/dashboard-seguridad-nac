@@ -161,7 +161,7 @@ export default function UsersPage() {
   }
 
   const head = { fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase" as const, color: "text.secondary" };
-  const canSave = editing ? true : form.username.trim().length >= 3 && form.password.length >= 8;
+  const canSave = editing ? true : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.username.trim()) && form.password.length >= 8;
 
   return (
     <Box>
@@ -286,12 +286,13 @@ export default function UsersPage() {
           ) : null}
           <Box sx={{ display: "grid", gap: 2, mt: 1 }}>
             <TextField
-              label="Usuario"
+              label="Correo"
+              type="email"
               value={form.username}
               disabled={!!editing}
               autoFocus={!editing}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
-              helperText={editing ? "El nombre de usuario no se puede cambiar." : "Minúsculas, números, punto, guion o @ (mín. 3)."}
+              helperText={editing ? "El correo no se puede cambiar." : "Es el usuario con el que inicia sesión."}
             />
             <TextField label="Nombre completo" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
             <TextField select label="Rol" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as "admin" | "user" })}>

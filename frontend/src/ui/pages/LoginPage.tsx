@@ -52,7 +52,7 @@ export default function LoginPage() {
         </Box>
 
         <Typography sx={{ fontSize: 18, fontWeight: 700, color: C.ink, mb: 0.5 }}>Iniciar sesión</Typography>
-        <Typography sx={{ fontSize: 13, color: C.mute, mb: 2.5 }}>Ingresa con tu usuario y contraseña.</Typography>
+        <Typography sx={{ fontSize: 13, color: C.mute, mb: 2.5 }}>Ingresa con tu correo y contraseña.</Typography>
 
         {err ? (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -63,7 +63,8 @@ export default function LoginPage() {
         <TextField
           fullWidth
           autoFocus
-          label="Usuario"
+          label="Correo"
+          type="email"
           autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
